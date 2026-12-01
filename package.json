@@ -1,0 +1,13 @@
+{
+  "name": "mg-motion-master-engine-2d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "2D cartoon short engine: Canvas 2D layered scenes + googly-eye characters, rendered frame by frame with Playwright, finished with ffmpeg.",
+  "scripts": {
+    "sheet": "node render.mjs character-sheet.html stills/sheet 0",
+    "demo:kedai": "node render.mjs scenes/kedai.html frames 0-149",
+    "demo:horor": "node render.mjs scenes/horor.html frames 0-179"
+  },
+  "devDependencies": { "playwright": "^1.47.0" }
+}

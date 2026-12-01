@@ -1,0 +1,32 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { buildLayers, render, WARD } from './horor.js';
+const ctx = document.getElementById('c').getContext('2d'); const Lay = buildLayers();
+const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+const blink = (f, s) => ((f + s * 17) % (55 + s * 7)) < 4;
+let hand = [700, 1500];
+window.renderFrame = (f) => {
+  const t = f / 30; let cam, st = { t, dark: 0.8, eyes: 0, eyeOpen: 1, lights: [] };
+  const sweep = Math.sin(t * 1.4) * 0.12;
+  const kid = { x: 560, y: 2140, s: 1.35, facing: 1, o: { hair: 'spiky', shirt: '#5a7ab8', seed: 4, phone: true, worry: 1, eyes: 'open', look: [0.9, -0.2], face: 0.4, mouth: 'wobble', armR: [70 + sweep * 60, 85], bob: Math.sin(f * 0.5) * 2, blink: blink(f, 3) ? 1 : 0 } };
+  if (f < 90) {            // shot 1: medium wide, flashlight sweeping
+    cam = { x: 800, y: 1480 - 30 * sm(f / 89), zoom: 1.0 + 0.1 * sm(f / 89) };
+  } else if (f < 150) {    // shot 2: close on the wardrobe gap; eyes open
+    const u = (f - 90) / 59; cam = { x: WARD.gap - 20, y: WARD.y + 460, zoom: 2.3 + 0.35 * sm(u), roll: 0.02 * sm(u) };
+    st.eyes = f >= 112 ? 1 : 0; st.eyeOpen = f < 112 ? 0 : Math.min(1, (f - 112) / 6) * ((f >= 132 && f < 136) ? 0.05 : 1);
+  } else {                 // shot 3: reaction close-up, flicker + shake
+    const u = (f - 150) / 29; cam = { x: 640, y: 1320, zoom: 1.9 + 0.25 * sm(u * 2), roll: -0.04 };
+    kid.o = { ...kid.o, eyes: 'wide', pupil: 0.55, mouth: 'o', brow: 1, worry: 0, look: [0.6, 0], blink: 0, armL: [-150, -170] };
+    st.shake = f < 158 ? (f % 2 ? -1 : 1) * (8 - (f - 150)) * 3 : 0; st.eyes = 1;
+    st.dark = (f % 7 < 2 || (f > 168 && f % 3 === 0)) ? 0.93 : 0.8;
+  }
+  render(ctx, Lay, cam, [kid], st);
+  if (kid.hand) hand = kid.hand;
+  // flashlight cone drawn as a second pass so it follows the hand
+  st.lights = [{ x: hand[0] + 10, y: hand[1] - 20, r: 140, a: 0.9, cone: { dir: (f >= 90 && f < 150 ? Math.atan2(WARD.y + 420 - (hand[1] - 20), WARD.gap + 8 - (hand[0] + 10)) + 0.05 * Math.sin(t * 9) : -0.74 + sweep * 0.8), spread: 0.26, len: 1150 } }];
+  st.lights.push({ x: hand[0] - 60, y: hand[1] - 120, r: f >= 150 ? 620 : 420, a: f >= 150 ? 0.85 : 0.6 });
+  if (f >= 150 && st.dark > 0.9) st.lights = [st.lights[1]];
+  render(ctx, Lay, cam, [kid], st);
+};
+window.ready = true;
+</script></body></html>

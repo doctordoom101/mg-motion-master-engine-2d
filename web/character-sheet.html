@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1600" height="760"></canvas>
+<script type="module">
+import { drawToon } from './toon2.js';
+const g=document.getElementById('c').getContext('2d'); g.fillStyle='#e9e4d6'; g.fillRect(0,0,1600,760);
+const at=(x,s,o)=>{g.save();g.translate(x,10);g.scale(s,s);drawToon(g,o);g.restore();};
+at(0,0.95,{hair:'cap',shirt:'#f2c23a',mouth:'grin',look:[0.5,0],seed:2});
+at(380,0.95,{hair:'bald',shirt:'#f0892e',mouth:'smile',look:[-0.6,0],eyes:'half',seed:3,face:-1});
+at(780,0.95,{hair:'spiky',shirt:'#d9412f',pants:'#2c3e6a',mouth:'smile',look:[0.6,0],brow:0.5,seed:4,armR:[40,-30]});
+at(1180,0.95,{hair:'pony',hairCol:'#a0623a',shirt:'#d9a441',pants:'#3a3f52',mouth:'o',eyes:'wide',brow:1,look:[0,0],seed:5});
+window.renderFrame=()=>{}; window.ready=true;
+</script></body></html>

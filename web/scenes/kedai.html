@@ -1,0 +1,20 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { buildLayers, renderFrame } from './kedai.js';
+const ctx = document.getElementById('c').getContext('2d'); const L = buildLayers();
+const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+const blink = (f, s) => ((f + s * 17) % (50 + s * 7)) < 4;
+window.renderFrame = (f) => {
+  const u = f / 149, k = sm(u);
+  // shot 1 (0-74): two-shot push-in; shot 2 (75-149): closer on cashier, slight roll
+  const cam = f < 75 ? { x: 640 + 60 * k, y: 1330 - 40 * k, zoom: 1.0 + 0.10 * sm(f / 74) } : { x: 900 + 30 * sm((f - 75) / 74), y: 1090, zoom: 1.55 + 0.12 * sm((f - 75) / 74), roll: -0.03 * sm((f - 75) / 74) };
+  const talkA = f < 72 && Math.floor(f / 4) % 3 !== 2, talkB = f >= 80 && f < 140 && Math.floor(f / 4) % 3 !== 1;
+  const breathe = (s) => Math.sin(f * 0.14 + s) * 3;
+  const actors = [
+    { x: 1000, y: 1560, s: 1.05, behind: true, facing: -1, o: { hair: 'pony', hairCol: '#a0623a', shirt: '#f2c23a', seed: 5, look: [0.7, 0.1], face: 0.4, mouth: talkB ? 'talk' : (f < 75 ? 'flat' : 'smile'), eyes: f < 75 ? 'half' : 'open', worry: f < 75 ? 1 : 0, brow: f >= 75 ? 0.4 : 0, blink: blink(f, 2) ? 1 : 0, bob: breathe(1), armR: f >= 80 ? [-70 + 15 * Math.sin(f * 0.3), -100] : null } },
+    { x: 430, y: 2060, s: 1.5, facing: 1, o: { hair: 'spiky', shirt: '#d9412f', pants: '#2c3e6a', seed: 4, look: [0.8, -0.1], face: 0.5, mouth: talkA ? 'talk' : 'grin', blink: blink(f, 5) ? 1 : 0, bob: breathe(3), angry: f < 75 ? 0 : 0, brow: f < 75 ? 0.3 : 0, armR: f < 72 ? [60 + 30 * Math.sin(f * 0.25), 90] : [20, 10] } },
+  ];
+  renderFrame(ctx, L, cam, actors, { flash: f >= 75 && f < 79 ? 0.0 : 0 });
+};
+window.ready = true;
+</script></body></html>
