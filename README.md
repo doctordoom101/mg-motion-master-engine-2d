@@ -86,12 +86,12 @@ Perintah lama (tanpa `--project`, dijalankan dari folder kerja) tetap berfungsi.
 
 ```bash
 node render.mjs <page.html> <outdir> "<frames>" [--workers N] [--format jpg|png] [--quality 0.93] [--project DIR]
-node render.mjs <page.html> --pipe out.mp4 "<a-b>" [--workers N] [--crf 17] [--preset medium] [--fps 30]
+node render.mjs <page.html> --pipe out.mp4 "<a-b>" [--workers N] [--crf 12] [--preset veryfast] [--fps 30]
 ```
 
 - **Paralel:** `--workers N` (default = jumlah core / 2). Setiap worker punya renderer Chromium sendiri.
   Karena frame dirender tidak berurutan, **`renderFrame(f)` harus fungsi murni dari `f`**: jangan menyimpan state antar-frame.
-- **Pipe:** `--pipe out.mp4` mengirim frame PNG (lossless) langsung ke ffmpeg; tanpa folder JPEG perantara.
+- **Pipe:** `--pipe out.mp4` mengirim frame (JPEG kualitas 0,95; `--format png` untuk lossless tapi ~2,5× lebih lambat) langsung ke ffmpeg, tanpa folder perantara. Video ini adalah perantara (encode cepat); `finish.sh` meng-encode ulang versi final.
 - **Fail-fast:** error di halaman atau di `renderFrame` menghentikan render (exit code 1) dan mencetak nomor frame.
 - **Adegan:** dicari di `--project`/scene/, lalu `web/`, lalu root repo. Server melayani root repo, jadi adegan
   di folder proyek mengimpor `/web/lib.js` dan `/web/toon2.js` (path absolut).

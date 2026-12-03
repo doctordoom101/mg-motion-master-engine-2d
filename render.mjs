@@ -7,8 +7,8 @@
 // options:
 //   --workers N     parallel pages (default: CPU cores / 2, min 1)
 //   --pipe out.mp4  send frames straight to ffmpeg (no JPEG folder); frames must be one contiguous range
-//   --fps 30        frame rate for --pipe        --crf 17   x264 quality for --pipe
-//   --format jpg|png  transfer format (default: jpg for folders, png for --pipe = lossless)
+//   --fps 30        frame rate for --pipe        --crf 12 --preset veryfast  (intermediate: finish.sh re-encodes)
+//   --format jpg|png  transfer format (default jpg; png = lossless but ~2.5x slower to encode in the browser)
 //   --quality 0.93  JPEG quality              --project projects/<slug>  base dir for page lookup + outputs
 // env: RESUME=1 skips frames that already exist (folder mode) · CHROME=/path/to/chrome uses that browser
 //
@@ -28,7 +28,7 @@ if (!page0 || !spec || (!outDir && !opt.pipe)) die('usage: node render.mjs <page
 const REPO = path.dirname(new URL(import.meta.url).pathname);
 const PROJ = opt.project ? path.resolve(opt.project) : null;
 const workers = Math.max(1, Number(opt.workers) || Math.max(1, Math.floor(os.cpus().length / 2)));
-const fmt = opt.format || (opt.pipe ? 'png' : 'jpg'), quality = Number(opt.quality || 0.93), fps = Number(opt.fps || 30);
+const fmt = opt.format || 'jpg', quality = Number(opt.quality || (opt.pipe ? 0.95 : 0.93)), fps = Number(opt.fps || 30);
 if (!['jpg', 'png'].includes(fmt)) die(`--format must be jpg or png, got ${fmt}`);
 
 const frames = [];
@@ -95,7 +95,7 @@ let ff = null;
 if (pipeOut) {
   fs.mkdirSync(path.dirname(path.resolve(pipeOut)), { recursive: true });
   ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', fmt === 'png' ? 'png' : 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-crf', String(opt.crf || 17), '-preset', opt.preset || 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', pipeOut], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-crf', String(opt.crf || 12), '-preset', opt.preset || 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', pipeOut], { stdio: ['pipe', 'inherit', 'inherit'] });
   ff.on('exit', (c) => { if (c && !failed) fail(`ffmpeg exited with code ${c}`); });
   ff.stdin.on('error', (e) => { if (!failed) fail(`ffmpeg pipe: ${e.message}`); });
 }
