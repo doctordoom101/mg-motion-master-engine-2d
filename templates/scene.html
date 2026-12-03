@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000"><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+// Shot list: [first frame, last frame, (f, u) => ...]. u = 0..1 inside the shot. Take frames from work/phrases.json.
+import { buildLayers, render } from './scene.js';
+import { sm, shots, blinkAt, breathe, flashIn, shake } from '/web/lib.js';
+const ctx = document.getElementById('c').getContext('2d'); const L = buildLayers();
+const kamu = (f, o = {}) => ({ x: 600, y: 2100, s: 1.3, facing: 1, o: { hair: 'spiky', shirt: '#3b6fb6', seed: 4, look: [0.3, 0], blink: blinkAt(f, 3) ? 1 : 0, bob: breathe(f), ...o } });
+
+window.renderFrame = shots([
+  [0, 89, (f, u) => render(ctx, L, { x: 700, y: 1500 - 40 * sm(u), zoom: 1.0 + 0.08 * sm(u) }, [kamu(f, { mouth: 'smile' })], { f })],
+  [90, 179, (f, u) => render(ctx, L, { x: 640, y: 1250, zoom: 1.8 + 0.15 * sm(u), roll: -0.03 * sm(u) }, [kamu(f, { eyes: 'wide', mouth: 'o', brow: 1, pupil: 0.6 })],
+    { f, flash: flashIn(f, 90, 6), shake: shake(f, 90, 20) })],
+]);
+window.ready = true;
+</script></body></html>

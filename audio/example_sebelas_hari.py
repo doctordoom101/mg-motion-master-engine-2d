@@ -1,26 +1,14 @@
 # Synthesized score + SFX for "Sebelas Hari Tanpa Tidur" -> music.wav, sfx.wav (48 kHz, exact length)
-import numpy as np, wave, json
-SR, FPS = 48000, 30
-TOTAL = 1305; N = int(TOTAL / FPS * SR); rng = np.random.default_rng(7)
-t_all = np.arange(N) / SR
-fr = lambda f: int(f / FPS * SR)
-def write(name, x):
-    x = np.clip(x, -1, 1); d = (x * 32767).astype(np.int16)
-    with wave.open(name, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
-def lp(x, a):  # one-pole lowpass, a in (0,1): smaller = darker
-    y = np.empty_like(x); s = 0.0
-    for i in range(len(x)): s += a * (x[i] - s); y[i] = s
-    return y
-def lpf(x, cut):  # fast FFT lowpass
-    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); X[f > cut] *= np.exp(-(f[f > cut] - cut) / (cut * 0.3)); return np.fft.irfft(X, len(x))
-def hpf(x, cut):
-    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); X[f < cut] *= (f[f < cut] / cut) ** 2; return np.fft.irfft(X, len(x))
-def env(n, a, d, sus=0.0):
-    e = np.ones(n) * sus; na = max(1, int(a * SR)); e[:na] = np.linspace(0, 1, na)
-    nd = len(e) - na; e[na:] = sus + (1 - sus) * np.exp(-np.arange(nd) / (d * SR)); return e
-def place(buf, x, f, g=1.0):
-    i = fr(f); j = min(len(buf), i + len(x)); buf[i:j] += x[:j - i] * g
-mtof = lambda m: 440 * 2 ** ((m - 69) / 12)
+# usage: python3 audio/example_sebelas_hari.py [--project projects/<slug>]  -> music.wav, sfx.wav, work/cues.json
+import sys, os, json, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+import lib
+ap = argparse.ArgumentParser(); ap.add_argument('--project', default='.'); A = ap.parse_args(); P = lambda *p: os.path.join(A.project, *p)
+seed(7); rng = lib._rng
+TOTAL = 1305; N = buf_len(TOTAL)
+t_all = secs(N)
+def place(buf, x, f, g=1.0): add(buf, f, x, g)
 
 # ---------------- music ----------------
 music = np.zeros(N)
@@ -68,32 +56,18 @@ music[:int(0.4 * SR)] *= np.linspace(0, 1, int(0.4 * SR))
 # ---------------- sfx ----------------
 sfx = np.zeros(N); cues = []
 def cue(f, name): cues.append((f, name))
-def thunk(f, g=1.0, pitch=70):
-    n = int(0.4 * SR); tt = np.arange(n) / SR
-    x = np.sin(2 * np.pi * (pitch + 80 * np.exp(-tt * 30)) * tt) * env(n, 0.001, 0.09) + lpf(rng.standard_normal(n), 600) * env(n, 0.001, 0.02) * 0.6
-    place(sfx, x, f, g); cue(f, 'thunk')
-def whoosh(f, dur=0.5, g=0.6):
-    n = int(dur * SR); x = rng.standard_normal(n); sweep = np.sin(np.linspace(0, np.pi, n)) ** 2
-    x = lpf(x, 2500) * sweep; place(sfx, x, f - int(dur * FPS / 2), g); cue(f, 'whoosh')
-def ting(f, g=0.5, m=88):
-    n = int(1.5 * SR); tt = np.arange(n) / SR; x = sum(np.sin(2 * np.pi * mtof(m) * h * tt) / (i + 1) for i, h in enumerate([1, 2.76, 5.4])) * env(n, 0.001, 0.4)
-    place(sfx, x, f, g); cue(f, 'ting')
-def paper(f, dur=0.25, g=0.5):
-    n = int(dur * SR); x = hpf(rng.standard_normal(n), 1500) * (rng.random(n) < 0.25) * env(n, 0.003, dur / 3)
-    place(sfx, x, f, g); cue(f, 'paper')
-def tick(f, g=0.5):
-    n = int(0.05 * SR); tt = np.arange(n) / SR; x = (np.sin(2 * np.pi * 3200 * tt) + hpf(rng.standard_normal(n), 3000) * 0.5) * env(n, 0.0003, 0.008)
-    place(sfx, x, f, g); cue(f, 'tick')
+def thunk_(f, g=1.0, pitch=70): place(sfx, thunk(pitch), f, g); cue(f, 'thunk')
+def whoosh_(f, dur=0.5, g=0.6): add(sfx, f, whoosh(dur), g, center=True); cue(f, 'whoosh')
+def ting_(f, g=0.5, m=88): place(sfx, ting(m), f, g); cue(f, 'ting')
+def paper(f, dur=0.25, g=0.5): place(sfx, flutter(dur), f, g); cue(f, 'paper')
+def tick_(f, g=0.5): place(sfx, tick(), f, g); cue(f, 'tick')
 def clink(f, g=0.5):
     n = int(0.6 * SR); tt = np.arange(n) / SR; x = sum(np.sin(2 * np.pi * fq * tt) for fq in (2100, 3350, 5200)) * env(n, 0.001, 0.12) / 3
     place(sfx, x, f, g); cue(f, 'clink')
 def boing(f, g=0.35):
     n = int(0.35 * SR); tt = np.arange(n) / SR; x = np.sin(2 * np.pi * (220 + 260 * tt / 0.35) * tt) * env(n, 0.005, 0.12) * (1 + 0.3 * np.sin(2 * np.pi * 18 * tt))
     place(sfx, x, f, g); cue(f, 'boing')
-def sting(f, g=0.7, low=True):
-    n = int(1.6 * SR); tt = np.arange(n) / SR; ms = (37, 38, 44) if low else (61, 62, 68)
-    x = sum(np.sign(np.sin(2 * np.pi * mtof(m) * tt)) for m in ms) / 3; x = lpf(x, 1800) * env(n, 0.002, 0.45)
-    place(sfx, x, f, g); cue(f, 'sting')
+def sting_(f, g=0.7, low=True): place(sfx, sting(low), f, g); cue(f, 'sting')
 def womp(f, g=0.6):
     n = int(0.7 * SR); tt = np.arange(n) / SR; x = np.sin(2 * np.pi * (160 * np.exp(-tt * 3)) * tt) * env(n, 0.01, 0.25)
     place(sfx, x, f, g); cue(f, 'womp')
@@ -108,31 +82,31 @@ def rumble(f0, f1, g0, g1):
 rt = lpf(rng.standard_normal(N), 300) * 0.25 + np.sin(2 * np.pi * 60 * t_all) * 0.02
 sfx += rt * 0.15
 # shot cuts with camera moves
-for f in (43, 172, 198, 225, 356, 534, 604, 684, 807, 851, 906, 963, 1009, 1065, 1175): whoosh(f, 0.45, 0.35)
+for f in (43, 172, 198, 225, 356, 534, 604, 684, 807, 851, 906, 963, 1009, 1065, 1175): whoosh_(f, 0.45, 0.35)
 # time jumps: flash ting + calendar flip
-for f in (113, 277, 445, 735, 1110): ting(f, 0.45); paper(f + 2, 0.2, 0.6)
-thunk(96, 0.9)                          # head snaps up
+for f in (113, 277, 445, 735, 1110): ting_(f, 0.45); paper(f + 2, 0.2, 0.6)
+thunk_(96, 0.9)                          # head snaps up
 clink(181, 0.6)                         # third mug
-for k in range(4): tick(225 + 14 * k + 4, 0.7)   # slow, stuttering clock
+for k in range(4): tick_(225 + 14 * k + 4, 0.7)   # slow, stuttering clock
 womp(330, 0.7)                          # microsleep
-thunk(372, 1.0, 60); boing(374, 0.3)    # startle
+thunk_(372, 1.0, 60); boing(374, 0.3)    # startle
 rumble(445, 534, 0.0, 0.25)             # shadow creeping
 for f in (470, 500, 525): swish(f, 0.12)
 i0, i1 = fr(534), fr(604); tt = np.arange(i1 - i0) / SR   # floor breathing (period 2.86 s)
 br = lpf(rng.standard_normal(i1 - i0), 500) * (0.5 + 0.5 * np.sin(2 * np.pi * tt / 2.856 - np.pi / 2)) ** 2 * np.minimum(1, tt / 0.4)
 sfx[i0:i1] += br * 1.4; cue(534, 'breath')
-sting(690, 0.8, low=False)              # friend's face
+sting_(690, 0.8, low=False)              # friend's face
 for i in range(3): boing(735 + i * 22 + 20, 0.3)   # sheep hops
-sting(813, 0.6); tick(822, 0.5); tick(830, 0.5); tick(838, 0.5)  # sheep counts back
+sting_(813, 0.6); tick_(822, 0.5); tick_(830, 0.5); tick_(838, 0.5)  # sheep counts back
 for f in range(906, 963, 13): swish(f, 0.35)       # broom
 rumble(1009, 1065, 0.05, 0.4)
 for f in range(1012, 1062, 6): paper(f, 0.12, 0.35)
-thunk(1068, 0.9, 55)
+thunk_(1068, 0.9, 55)
 for f in range(1066, 1108, 4):          # trash chatter: formant blips
     n = int(0.07 * SR); tt = np.arange(n) / SR; f0 = rng.uniform(180, 420)
     x = np.sign(np.sin(2 * np.pi * f0 * tt)) * env(n, 0.003, 0.02); place(sfx, lpf(x, 1500), f, 0.2)
-for f in range(1222, 1250, 3): tick(f, 0.4)   # calendar flicker glitches
-thunk(1258, 1.0, 45); sting(1258, 0.8)       # twist
-write('music.wav', music); write('sfx.wav', sfx)
-json.dump(cues, open('work/cues.json', 'w'))
+for f in range(1222, 1250, 3): tick_(f, 0.4)   # calendar flicker glitches
+thunk_(1258, 1.0, 45); sting_(1258, 0.8)       # twist
+save(P('music.wav'), music); save(P('sfx.wav'), sfx)
+os.makedirs(P('work'), exist_ok=True); json.dump(cues, open(P('work', 'cues.json'), 'w'))
 print('music/sfx written', N / SR, 's,', len(cues), 'cues')

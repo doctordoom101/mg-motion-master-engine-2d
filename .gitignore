@@ -3,8 +3,11 @@ frames/
 stills/
 out/
 work/
+projects/
 *.mp3
 *.wav
 *.mp4
 subs.ass
 assets/watermark.png
+assets/watermark.pos
+__pycache__/
