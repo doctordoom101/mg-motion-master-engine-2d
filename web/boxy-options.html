@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"><canvas id="c" width="2000" height="2460"></canvas>
+<script type="module">
+// Style options for the "boxy" cast: same 5 original characters in 3 render styles.
+import { drawBoxy, SKIN } from './boxy.js';
+const g = document.getElementById('c').getContext('2d');
+const cast = [
+  { head: 'box', hair: 'beanie', hatCol: '#2f6f73', skin: SKIN[0], top: 'tee', shirt: '#e0832b', nose: 'bulb', mouth: 'smile', look: [0.3, 0], seed: 2 },
+  { head: 'tall', hair: 'side', hairCol: '#2a1c14', skin: SKIN[3], top: 'collar', shirt: '#8fc3e8', nose: 'long', glasses: 'rect', mouth: 'flat', seed: 3, badge: '#f2c23a' },
+  { head: 'wide', hair: 'tuft', hairCol: '#2a2a2a', skin: SKIN[1], top: 'sweater', shirt: '#6b4a8c', nose: 'hook', beard: true, beardCol: '#7a5a3a', glasses: 'round', mouth: 'grin', seed: 4, prop: 'pointer', armR: [140, 160] },
+  { head: 'bean', hair: 'swoop', hairCol: '#e8b23a', skin: SKIN[0], top: 'dress', shirt: '#e86a8c', nose: 'button', freckles: true, mouth: 'o', eyes: 'wide', seed: 5, look: [-0.5, 0] },
+  { head: 'box', hair: 'cap', hatCol: '#3a7a4a', hairCol: '#5a3a24', skin: SKIN[2], top: 'suit', jacket: '#2a2d38', tie: '#d9412f', nose: 'bulb', glasses: 'shades', mouth: 'frown', seed: 6, prop: 'radio', armR: [60, 170] },
+];
+const styles = [['skin', 'A · Kotak Klasik (warna kulit, garis tipis rapi)', '#ffffff'], ['white', 'B · Kotak Putih (kepala putih, cocok dengan gaya engine sekarang)', '#eef3f7'], ['marker', 'C · Kotak Spidol (garis tebal goyang, warna pastel)', '#f6efe2']];
+styles.forEach(([st, label, bg], r) => {
+  const y0 = r * 820; g.fillStyle = bg; g.fillRect(0, y0, 2000, 820);
+  g.fillStyle = '#16161e'; g.font = 'bold 34px sans-serif'; g.fillText(label, 30, y0 + 52);
+  cast.forEach((o, i) => { g.save(); g.translate(i * 400, y0 + 80); drawBoxy(g, { ...o, style: st }); g.restore(); });
+});
+window.renderFrame = () => {}; window.ready = true;
+</script></body></html>
